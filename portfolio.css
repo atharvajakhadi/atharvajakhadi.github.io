@@ -25,3 +25,7 @@
 .timeline h4{margin-top:16px}
 .button,.detail-button{transition:background-color .22s ease,color .22s ease,box-shadow .22s ease}
 @media(max-width:520px){.company-logo{width:108px;height:66px}.job-heading{grid-template-columns:108px 1fr;gap:12px 16px}.job-heading h3{font-size:20px}.company-logo.sula{padding:6px 22px}.rack-stage{bottom:84px}}
+/* Give the connected rack room to show its fans, ports, and cabling. */
+@media(min-width:801px){.hero-visual{min-height:700px}.hero{align-items:start}.hero-copy{padding-top:24px}}
+@media(max-width:800px){.hero-visual{height:550px}}
+@media(max-width:520px){.hero-visual{height:520px}}
