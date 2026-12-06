@@ -2,23 +2,42 @@ const canvas=document.querySelector('#field'),ctx=canvas.getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');let paused=reduced.matches,w=0,h=0,t=0,raf=0;const mouse={x:-1000,y:-1000};
 function resize(){w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);if(paused)draw()}
 let atmosphereIndex=0;const palettes=[['#688cff','#ae86ff','#ff976e'],['#36dfda','#4579ff','#90f9e8'],['#fb7dab','#ad72ff','#ffc181']];let ripples=[];
+
 function draw(){
-  ctx.clearRect(0,0,w,h);const colors=palettes[atmosphereIndex];
-  const mx=mouse.x<0?0:(mouse.x/w-.5),my=mouse.y<0?0:(mouse.y/h-.5);
-  const cx=w*(w<600?.68:.76)+mx*25,cy=h*.43+my*20,scale=Math.min(w*.55,h*.75);
-  ctx.globalCompositeOperation='screen';
-  // Slow nebula blooms; no flashing, and a darker reading area on the left.
-  for(let j=0;j<3;j++){const gx=cx+Math.sin(t*.3+j*2)*scale*.35,gy=cy+Math.cos(t*.25+j)*scale*.3;const g=ctx.createRadialGradient(gx,gy,0,gx,gy,scale*.8);g.addColorStop(0,colors[j]+'30');g.addColorStop(.45,colors[j]+'16');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
-  // Orbiting luminous ribbons around a living galaxy.
-  for(let band=0;band<15;band++){ctx.beginPath();for(let k=0;k<=120;k++){const a=k/120*Math.PI*2;const radius=.47+band*.036+Math.sin(a*3+t*.55+band*.1)*.045;const x=Math.cos(a+t*.065)*radius*scale,y=Math.sin(a+t*.065)*radius*scale*.48;const px=cx+x,py=cy+y+Math.sin(a*2+t*.4)*scale*.11;if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}ctx.strokeStyle=colors[band%3]+(band%4===0?'58':'26');ctx.lineWidth=band%4===0?1.15:.6;ctx.stroke()}
-  const count=w<600?380:820;
-  for(let i=0;i<count;i++){const seed=((Math.sin(i*127.1)*43758.5)%1+1)%1,r=Math.sqrt((i+.5)/count),arm=i%4;const a=r*9+arm*Math.PI*.5+t*(.11+(1-r)*.06)+seed*.7;const x=Math.cos(a)*r*scale,y=Math.sin(a)*r*scale*.5;const px=cx+x,py=cy+y+Math.sin(a*2+t*.4)*scale*.11+(seed-.5)*scale*.12;const alpha=Math.round(70+120*seed).toString(16).padStart(2,'0');ctx.fillStyle=colors[arm%3]+alpha;ctx.beginPath();ctx.arc(px,py,.35+seed*(i%17===0?2:1),0,Math.PI*2);ctx.fill();if(i%61===0){ctx.strokeStyle=colors[arm%3]+'80';ctx.beginPath();ctx.moveTo(px-4,py);ctx.lineTo(px+4,py);ctx.moveTo(px,py-4);ctx.lineTo(px,py+4);ctx.stroke()}}
-  // Distant stars and subtle cursor connections.
-  for(let i=0;i<85;i++){let x=((Math.sin(i*39.1)*24718.5)%1+1)%1*w,y=(((Math.cos(i*91.2)*19642.7)%1+1)%1*h+t*(i%3+1)*2)%h;const d=Math.hypot(x-mouse.x,y-mouse.y);if(d<150){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(mouse.x,mouse.y);ctx.strokeStyle=colors[0]+'25';ctx.stroke()}ctx.fillStyle=colors[i%3]+'90';ctx.fillRect(x,y,i%8===0?2:1,i%8===0?2:1)}
-  // A brief meteor crosses periodically, away from the main reading area.
-  const meteor=t%6;if(meteor<1.2){const x=w*(.45+meteor*.4),y=h*(.03+meteor*.25);const g=ctx.createLinearGradient(x-85,y-45,x,y);g.addColorStop(0,'transparent');g.addColorStop(1,colors[0]+'a0');ctx.strokeStyle=g;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x-85,y-45);ctx.lineTo(x,y);ctx.stroke()}
-  for(const r of ripples){const age=t-r.born;if(age>=1)continue;ctx.beginPath();ctx.arc(r.x,r.y,age*280,0,Math.PI*2);ctx.strokeStyle=colors[2]+Math.max(0,Math.floor((1-age)*150)).toString(16).padStart(2,'0');ctx.lineWidth=1.3;ctx.stroke()}ripples=ripples.filter(r=>t-r.born<1);
-  ctx.globalCompositeOperation='source-over';const shade=ctx.createLinearGradient(0,0,w,0);shade.addColorStop(0,'#06091688');shade.addColorStop(.45,'#06091630');shade.addColorStop(1,'transparent');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ ctx.clearRect(0,0,w,h);const colors=palettes[atmosphereIndex];
+ const progress=paused?0:Math.min(1,Math.max(0,scrollY/(h*1.15)));
+ const spread=progress*progress*(3-2*progress),phase=t*.4;
+ const mx=mouse.x<0?0:(mouse.x/w-.5),my=mouse.y<0?0:(mouse.y/h-.5);
+ const scale=Math.min(h/540,w<600?w/350:w/780);
+ const cx=w*.62+mx*14,cy=h*.51+my*9;
+ const yaw=.46+Math.sin(phase*.45)*.035+progress*.12;
+ function project(x,y,z){return[cx+(x*Math.cos(yaw)-z*Math.sin(yaw))*scale,cy+(y-x*Math.sin(yaw)*.22-z*Math.cos(yaw)*.22)*scale]}
+ function polygon(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>{const q=project(...p);if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke||colors[0]+'66';ctx.lineWidth=.8;ctx.stroke()}
+ function cube(x,y,z,bw,bh,bd,fill){polygon([[x,y,z],[x,y,z+bd],[x+bw,y,z+bd],[x+bw,y,z]],'#263b5eaa');polygon([[x+bw,y,z],[x+bw,y,z+bd],[x+bw,y+bh,z+bd],[x+bw,y+bh,z]],'#142641bb');polygon([[x,y,z],[x+bw,y,z],[x+bw,y+bh,z],[x,y+bh,z]],fill||'#1b2e4be6')}
+ function rect(x,y,z,rw,rh,fill,stroke){polygon([[x,y,z],[x+rw,y,z],[x+rw,y+rh,z],[x,y+rh,z]],fill,stroke)}
+ function line(p,q,color,width=1){ctx.beginPath();ctx.moveTo(...project(...p));ctx.lineTo(...project(...q));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,h*.8);glow.addColorStop(0,colors[0]+'30');glow.addColorStop(.6,colors[1]+'16');glow.addColorStop(1,'transparent');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ // A live server-rack assembly, continuously driven by page scroll.
+ const edge=spread*115;cube(-137-edge,-220-spread*30,170,12,440,18,'#283d5b99');cube(125+edge,-220-spread*30,170,12,440,18,'#283d5b99');
+ cube(-140,-232-spread*120,0,280,12,190,'#334a6cb0');cube(-140,220+spread*95,0,280,12,190,'#243b5cc0');
+ for(let side of [-1,1]){const x=side<0?-137-edge:125+edge;cube(x,-220,0,12,440,15,'#3b5373a0');for(let sy=-208;sy<210;sy+=16)rect(x+4,sy,-.4,4,5,'#080f22',colors[0]+'55')}
+ for(let i=5;i>=0;i--){const direction=i%2===0?1:-1;
+ const x=-120+direction*spread*(130+i*12),y=-195+i*68+(i-2.5)*spread*37+Math.sin(phase+i)*spread*3,z=-spread*(150+i*28);
+ const accent=colors[i%3];const bh=i===0?40:52;
+ if(spread>.01){ctx.setLineDash([3,9]);line([-120,-195+i*68,0],[x,y,z],accent+'35');ctx.setLineDash([])}
+ cube(x,y,z,240,bh,165,'#1b2d49e8');
+ for(let v=0;v<13;v++)line([x+14+v*17,y-.2,z+14],[x+14+v*17,y-.2,z+148],accent+'35');
+ // Switch ports, drive bays, cooling fans, and redundant power bays.
+ if(i===0){for(let k=0;k<16;k++){rect(x+13+k*13.3,y+12,z-.3,10,14,'#050d1e');rect(x+15+k*13.3,y+14,z-.5,6,2,accent)}}
+ else if(i===4){for(let k=0;k<5;k++){const p=project(x+28+k*46,y+26,z-.4);ctx.beginPath();ctx.ellipse(p[0],p[1],14*scale,15*scale,0,0,Math.PI*2);ctx.fillStyle='#071122';ctx.fill();ctx.strokeStyle=accent+'80';ctx.stroke();for(let blade=0;blade<4;blade++){const an=blade*Math.PI/2+t*2;ctx.beginPath();ctx.moveTo(p[0]+Math.cos(an)*4*scale,p[1]+Math.sin(an)*4*scale);ctx.lineTo(p[0]+Math.cos(an+.5)*11*scale,p[1]+Math.sin(an+.5)*11*scale);ctx.strokeStyle=accent+'90';ctx.lineWidth=2*scale;ctx.stroke()}ctx.lineWidth=.8}}
+ else if(i===5){for(let k=0;k<4;k++){rect(x+12+k*55,y+10,z-.3,46,32,'#0a172b');rect(x+23+k*55,y+18,z-.4,22,14,'#020818');rect(x+28+k*55,y+21,z-.5,3,7,accent);rect(x+37+k*55,y+21,z-.5,3,7,accent)}}
+ else{for(let k=0;k<8;k++){rect(x+12+k*27,y+10,z-.3,23,32,'#0b172b');for(let v=0;v<3;v++)rect(x+17+k*27,y+15+v*7,z-.4,13,2,'#607795');rect(x+13+k*27,y+13,z-.6,2,24,accent+'99')}}
+ for(let led=0;led<2;led++){const p=project(x+233,y+10+led*9,z-.5);ctx.beginPath();ctx.arc(p[0],p[1],1.7*scale,0,Math.PI*2);ctx.fillStyle=accent;ctx.globalAlpha=.55+.45*Math.sin(t*3+i+led)**2;ctx.shadowBlur=8;ctx.shadowColor=accent;ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1}
+ }
+ // Data particles stay behind the hardware and never intercept input.
+ for(let i=0;i<55;i++){const x=(((Math.sin(i*38.7)*9342)%1+1)%1)*w,y=((((Math.cos(i*72.2)*1837)%1+1)%1)*h+t*(1+i%3)*3)%h;ctx.fillStyle=colors[i%3]+'70';ctx.fillRect(x,y,1.3,1.3)}
+ const shade=ctx.createLinearGradient(0,0,w,0);shade.addColorStop(0,'#060916b5');shade.addColorStop(.38,'#06091635');shade.addColorStop(1,'#06091618');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ canvas.dataset.explosion=progress.toFixed(3);
 }
 let lastFrame=0;
 function loop(now=0){if(paused||document.hidden)return;if(now-lastFrame>=24){t+=Math.min((now-lastFrame)/1000,.04)*.5;lastFrame=now;draw()}raf=requestAnimationFrame(loop)}
