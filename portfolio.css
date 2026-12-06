@@ -11,3 +11,17 @@
 .detail-button,.visual-caption button{min-height:44px}
 @media(max-width:800px){.project-bottom{align-items:center}.visual-caption{gap:8px}.visual-caption button{font-size:12px}.hero-foot{font-size:11px}.project-content .project-bottom{flex-wrap:wrap}}
 @media(max-width:520px){nav{font-size:13px;gap:14px}.hero-description{font-size:16px}.hero .eyebrow{font-size:11px;line-height:1.8}.current-role small{font-size:11px;max-width:260px}.current-role{align-items:flex-start}.current-role img{flex-shrink:0}.technical-label,.visual-status{font-size:10px}.hero-foot{font-size:10px}.hero-visual{height:410px}.project-metrics{gap:22px}.project-metrics>div>span{font-size:12px}.project-bottom{flex-wrap:wrap}.tools{font-size:12px}.project-content .eyebrow,.card-body .eyebrow{font-size:11px}.contact-actions a:not(.contact-email),.contact-actions button{font-size:14px}.button{font-size:13px}}
+
+/* Local canvas follows the page via the compositor, not JavaScript scroll coordinates. */
+.rack-stage{position:absolute;inset:48px 0 88px;overflow:hidden;contain:strict;border-radius:0;isolation:isolate}
+#field{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:1}
+.company-logo{width:126px;height:72px;border:1px solid var(--line);border-radius:6px;background:white;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:10px}
+.company-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.company-logo.sodexo{background:#20234d;border-color:#20234d;padding:18px 12px}
+.company-logo.sula{padding:6px 24px}
+.job-heading{display:grid;grid-template-columns:126px 1fr;gap:12px 20px;align-items:center}
+.job-heading .current-label{grid-column:2;justify-self:start;margin-top:-12px}
+.job-heading:has(.current-label) .company-logo{grid-row:1/3}
+.timeline h4{margin-top:16px}
+.button,.detail-button{transition:background-color .22s ease,color .22s ease,box-shadow .22s ease}
+@media(max-width:520px){.company-logo{width:108px;height:66px}.job-heading{grid-template-columns:108px 1fr;gap:12px 16px}.job-heading h3{font-size:20px}.company-logo.sula{padding:6px 22px}.rack-stage{bottom:84px}}
